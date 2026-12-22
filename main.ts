@@ -1,9 +1,9 @@
-// Design notes: the seven steps of the brief, in order, with no fallback
-// reading. Speed comes from one scan per line, a tiny calling-code table
-// keyed by the first 1-3 digits (no code is a prefix of another, so trying
-// 3, then 2, then 1 digits finds the only possible match), and length
-// checks as bit masks. No regex on the hot path except the extension tail,
-// which only lines containing a letter or # ever reach.
+// Phone normalizer following the brief's seven steps in order, with no
+// fallback reading. Speed: one scan per line, a small calling-code table
+// keyed by the first 1-3 digits (no code prefixes another, so trying 3,
+// then 2, then 1 digits finds the only possible match), and national
+// length checks as bit masks. The extension regex only runs on lines
+// that contain a letter or #.
 import { readFileSync, writeFileSync, readdirSync } from "fs";
 
 // code -> [has trunk 0, bitmask of allowed national lengths]
@@ -60,7 +60,7 @@ function normalize(line: string): string {
   // Step 5: one trunk 0, where the table gives one.
   if (entry[0] && national[0] === "0") national = national.slice(1);
   // Step 6: length and leading digit (Italy keeps its 0; +1 starts 2-9).
-  // The explicit bound matters: JS shifts wrap modulo 32, so a 40-digit
+  // The explicit bound matters: JS shifts wrap modulo 32, so an over-long
   // national part must be rejected before it reaches the bit mask.
   if (national.length > 11 || !(entry[1] & (1 << national.length))) return "INVALID";
   if (national[0] === "0" && code !== "39") return "INVALID";
